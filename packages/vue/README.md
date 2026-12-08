@@ -142,6 +142,14 @@ the login screen.
 `roles` uses the same matching as the auth API, scoped roles such as `org:admin` included. A guard is
 a convenience for navigation, not access control: your server still checks every request.
 
+In the browser, `requireAuth` decides again while its route is on screen whenever the session
+changes (a sign-out in another tab, an expired session, a switched organization, roles or a
+recovery state that changed), and moves the page on when it would no longer admit it. A page whose
+role went away goes to `forbiddenRedirectTo`, or to `signedInPath` when there is none: refusing is
+not enough once the page is showing. A missing role never sends a first visit to `signedInPath`,
+which may need the same role. The guards in every Seamless Auth binding follow the same rules; see
+[Guard behavior](../client/README.md#guard-behavior).
+
 ## Built-in screens
 
 `createSeamlessAuthRoutes({ basePath? })` returns the screens as named routes (`seamless-auth-login`

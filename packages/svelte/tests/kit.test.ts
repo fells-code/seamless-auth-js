@@ -58,9 +58,10 @@ async function redirectOf(
     await guard(event(path).load);
     return null;
   } catch (thrown) {
-    const location = (thrown as { location?: string }).location;
-    if (!location) throw thrown;
-    return location;
+    const { location, status } = thrown as { location?: string; status?: number };
+    if (location) return location;
+    if (status) return status;
+    throw thrown;
   }
 }
 
@@ -181,8 +182,9 @@ describe('load guards', () => {
     expect(
       await redirectOf(requireAuth(auth(signedIn), { roles: 'org:admin' }))
     ).toBeNull();
+    // Refused rather than sent to signedInPath, which may need the same role.
     expect(await redirectOf(requireAuth(auth(signedIn), { roles: 'org:owner' }))).toBe(
-      '/app/home'
+      403
     );
     expect(
       await redirectOf(

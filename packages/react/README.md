@@ -16,6 +16,7 @@ New to Seamless Auth? The [self-hosted quickstart](https://docs.seamlessauth.com
 
 - `AuthProvider`
 - `AuthRoutes`, from `@seamless-auth/react/routes`
+- `RequireAuth` and `RequireGuest` route guards, from `@seamless-auth/react/routes`
 - `useAuth()`
 - `createSeamlessAuthClient()`
 - `useAuthClient()`
@@ -116,7 +117,51 @@ function AppRoutes() {
 }
 ```
 
-You are still responsible for your app’s route protection and redirects.
+### Protect routes with `RequireAuth`
+
+`@seamless-auth/react/routes` also exports `RequireAuth` and `RequireGuest`. Use them as a layout
+route element, where they render the matched child route, or wrap an element with them:
+
+```tsx
+import { AuthRoutes, RequireAuth } from '@seamless-auth/react/routes';
+import { Route, Routes } from 'react-router-dom';
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<Dashboard />} />
+      </Route>
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth roles="org:admin" forbidden={<NotAllowed />}>
+            <Admin />
+          </RequireAuth>
+        }
+      />
+      <Route path="*" element={<AuthRoutes />} />
+    </Routes>
+  );
+}
+```
+
+| Component      | Renders                                   | Otherwise                                                                                                                                                                               |
+| -------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RequireAuth`  | A signed-in user, with `roles` when given | `redirectTo` (default `/login`); `enrollmentRedirectTo` (default `/register-passkey`) for a recovery session; `forbiddenRedirectTo`, or the `forbidden` element, when a role is missing |
+| `RequireGuest` | Someone signed out                        | `redirectTo` (default `/`, where the screens go after sign-in)                                                                                                                          |
+
+Both render `fallback` (nothing by default) while the session is being read, so reloading a
+protected page does not bounce a signed-in user, and a server render without `initialSession` shows
+no protected content. They decide again on every change to the session, so a sign-out in another
+tab or a switched organization takes the page down at once. A missing role never falls back to the
+signed-in home, which may need the same role. `roles` uses the same matching as the auth API. A
+guard is a convenience for navigation, not access control: your server still checks every request.
+The guards in every Seamless Auth binding follow the same rules; see
+[Guard behavior](../client/README.md#guard-behavior).
+
+Do not wrap `AuthRoutes` in `RequireGuest`: a user who signed up has a session by the time
+`register-passkey` renders, and the guard would send them on before they could add a passkey.
 
 `AuthRoutes` moved to its own entry in 0.14.0. Earlier versions exported it from
 `@seamless-auth/react`; update the import to `@seamless-auth/react/routes`.
