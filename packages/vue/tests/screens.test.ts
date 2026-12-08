@@ -553,12 +553,12 @@ describe('OAuth', () => {
 
   it('finishes on the callback screen and keeps the destination in-app', async () => {
     sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, 'mock');
-    const { adapter } = await open('/oauth/callback?code=c1&state=s1', {
+    const { adapter } = await open('/oauth/callback?code=oauth-1&state=s1', {
       'POST /oauth/mock/callback': { body: { returnTo: 'https://evil.test/' } },
     });
 
     expect(bodyOf(adapter, 'POST', '/oauth/mock/callback')).toMatchObject({
-      code: 'c1',
+      code: 'oauth-1',
       state: 's1',
     });
     expect(url()).toBe('/');
@@ -566,15 +566,30 @@ describe('OAuth', () => {
 
   it('hands over to passkey enrolment when the API asks for it', async () => {
     sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, 'mock');
-    await open('/oauth/callback?code=c1&state=s1', {
+    await open('/oauth/callback?code=oauth-2&state=s1', {
       'POST /oauth/mock/callback': { body: { nextStep: 'enroll_passkey' } },
     });
     expect(url()).toBe('/register-passkey');
     expect(router.options.history.state).toMatchObject({ returnTo: '/' });
   });
 
+  it('does not exchange a code twice when the screen mounts again', async () => {
+    sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, 'mock');
+    const { adapter } = await open('/oauth/callback?code=oauth-replay&state=s1', {
+      'POST /oauth/mock/callback': { body: { nextStep: 'enroll_passkey' } },
+    });
+    expect(url()).toBe('/register-passkey');
+
+    await router.push('/oauth/callback?code=oauth-replay&state=s1');
+    await settle();
+
+    expect(adapter.called('POST', '/oauth/mock/callback')).toHaveLength(1);
+    expect(heading()).toBe('Sign-in failed');
+    expect(text()).toContain('This sign-in link has already been used.');
+  });
+
   it('explains a failed callback without leaving the code in the URL', async () => {
-    await open('/oauth/callback?code=c1', {});
+    await open('/oauth/callback?code=oauth-3', {});
     expect(heading()).toBe('Sign-in failed');
     expect(text()).toContain('missing required information');
     expect(url()).toBe('/oauth/callback');
@@ -682,7 +697,7 @@ describe('mounted under a base path', () => {
       'http://localhost/account/oauth/callback'
     );
 
-    await router.push('/account/oauth/callback?code=c&state=s');
+    await router.push('/account/oauth/callback?code=oauth-4&state=s');
     await settle();
     expect(url()).toBe('/account/register-passkey');
   });
@@ -692,7 +707,7 @@ describe('review follow-ups', () => {
   it('does not add the router base twice to an OAuth destination', async () => {
     sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, 'mock');
     await open(
-      '/oauth/callback?code=c&state=s',
+      '/oauth/callback?code=oauth-5&state=s',
       {
         'POST /oauth/mock/callback': {
           body: { returnTo: 'http://localhost/app/settings?tab=2' },
