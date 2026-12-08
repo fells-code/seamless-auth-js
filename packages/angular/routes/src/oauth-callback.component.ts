@@ -19,6 +19,10 @@ import { SaAuthLayout } from './auth-layout.component';
 import { injectAuthNavigation } from './navigation';
 import { authRoutePaths } from './paths';
 
+// Codes this page has already spent. A code can be exchanged once, and a screen
+// that mounts again must not send it a second time.
+const spent = new Set<string>();
+
 /** The OAuth redirect URI. Finishes a provider sign-in. */
 @Component({
   selector: 'sa-oauth-callback',
@@ -50,6 +54,13 @@ export class SaOAuthCallback {
     // Browser only: the code is single use, and a server render has neither the
     // browser's cookies nor a window.
     afterNextRender(async () => {
+      const code = params.get('code');
+      if (code !== null && spent.has(code)) {
+        this.error.set('This sign-in link has already been used.');
+        return;
+      }
+      if (code !== null) spent.add(code);
+
       // The code and state are read; keep them out of history and Referers.
       void this.navigation.dropQuery();
 

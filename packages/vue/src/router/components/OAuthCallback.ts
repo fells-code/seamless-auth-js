@@ -12,6 +12,10 @@ import { useSeamlessAuth } from '../../plugin';
 import { useAuthNavigation } from '../navigation';
 import { SaAuthLayout } from './AuthLayout';
 
+// Codes this page has already spent. A code can be exchanged once, and a screen
+// that mounts again must not send it a second time.
+const spent = new Set<string>();
+
 /** The OAuth redirect URI. Finishes a provider sign-in. */
 export const SaOAuthCallback = defineComponent({
   name: 'SaOAuthCallback',
@@ -29,6 +33,13 @@ export const SaOAuthCallback = defineComponent({
         const value = route.query[name];
         if (typeof value === 'string') params.set(name, value);
       }
+
+      const code = params.get('code');
+      if (code !== null && spent.has(code)) {
+        error.value = 'This sign-in link has already been used.';
+        return;
+      }
+      if (code !== null) spent.add(code);
 
       // The code and state are read; keep them out of history and Referers.
       void navigation.dropQuery();
