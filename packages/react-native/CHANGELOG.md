@@ -1,5 +1,13 @@
 # @seamless-auth/react-native
 
+## 0.6.1
+
+### Patch Changes
+
+- 99be9db: Depend on `@seamless-auth/types` `^0.41.0`, which moves the OIDC edge contract to version 4. The SDK reads none of the OIDC edge schemas, so nothing else changes.
+- Updated dependencies [99be9db]
+  - @seamless-auth/client@0.11.1
+
 ## 0.6.0
 
 ### Minor Changes

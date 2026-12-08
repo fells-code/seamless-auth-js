@@ -1,5 +1,11 @@
 # @seamless-auth/client
 
+## 0.11.1
+
+### Patch Changes
+
+- 99be9db: Depend on `@seamless-auth/types` `^0.41.0`, which moves the OIDC edge contract to version 4. The SDK reads none of the OIDC edge schemas, so nothing else changes.
+
 ## 0.11.0
 
 ### Minor Changes
