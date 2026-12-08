@@ -8,3 +8,5 @@
 // react-router-dom, so they ship from their own entry. An application that
 // renders its own auth UI (a Next.js app, for one) never resolves the router.
 export { AuthRoutes } from '@/AuthRoutes';
+export { RequireAuth, RequireGuest } from '@/RouteGuards';
+export type { RequireAuthProps, RequireGuestProps } from '@/RouteGuards';

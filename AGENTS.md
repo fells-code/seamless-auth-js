@@ -156,6 +156,7 @@ Runtime exports currently include:
 
 - `AuthProvider`
 - `AuthRoutes`, from the `@seamless-auth/react/routes` subpath (`src/routes.ts`), not the root
+- `RequireAuth` and `RequireGuest`, also from `./routes` (`src/RouteGuards.tsx`). Every binding's guards follow the rules in the client README's "Guard behavior"; keep them aligned
 - `createSeamlessAuthClient`
 - `useAuth`
 - `useAuthClient`

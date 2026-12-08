@@ -143,6 +143,33 @@ grants. An organization `admin` never satisfies `hasRole('admin')`. A field an o
 API leaves out means unknown, and every check against it, or against a missing
 user, answers `false`.
 
+## Guard behavior
+
+Each binding ships route guards over this session: `requireAuth` and `requireGuest`
+in Vue, Angular and Svelte, `RequireAuth` and `RequireGuest` in React. They follow
+one set of rules:
+
+1. A guard waits for the session to be read, so reloading a protected page does not
+   bounce a signed-in user. A server render without `initialSession` cannot see the
+   session and is treated as signed out, so protected content never reaches it.
+2. Someone signed out goes to `redirectTo`, by default the login screen.
+3. A recovery session goes to factor enrollment (`enrollmentRedirectTo`, by default
+   `enrollmentPath`), and a guard on the enrollment route itself admits it.
+4. A user without one of `roles` goes to `forbiddenRedirectTo`. Without one the
+   route is refused: navigation is cancelled in Vue and Angular, the load fails with
+   a 403 in SvelteKit, and React renders its `forbidden` element. A missing role
+   never falls back to the signed-in path, which may need the same role.
+5. The guard decides again while its page is on screen whenever who is signed in,
+   their roles, their recovery state or the active organization changes, and moves
+   the page on when it would no longer admit it. In Vue and Angular a page whose
+   role went away goes to `forbiddenRedirectTo`, or to `signedInPath` when there is
+   none, since a page already showing cannot be refused.
+6. `requireGuest` sends a signed-in user to `redirectTo`, by default the signed-in
+   path. Put it only on the screens that start a sign-in.
+
+Guards are a convenience for navigation, not access control: the server checks every
+request.
+
 ## Transport
 
 `createSeamlessAuthClient` takes a `transport` option:

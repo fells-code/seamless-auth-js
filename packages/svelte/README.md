@@ -161,10 +161,10 @@ and hiding UI. They are for UI only: the server must still enforce. They reflect
 `@seamless-auth/svelte/kit` exports `load` functions. They wait for the session to be read before
 deciding, so reloading a protected page does not bounce a signed-in user to the login screen.
 
-| Guard                          | Admits                                    | Otherwise                                                                                                                                                                                       |
-| ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requireAuth(auth, options?)`  | A signed-in user, with `roles` when given | Redirects to `redirectTo` (default `loginPath`), `enrollmentRedirectTo` (default `enrollmentPath`) for a recovery session, or `forbiddenRedirectTo` (default `signedInPath`) for a missing role |
-| `requireGuest(auth, options?)` | Someone signed out                        | Redirects to `redirectTo` (default `signedInPath`)                                                                                                                                              |
+| Guard                          | Admits                                    | Otherwise                                                                                                                                                                                                              |
+| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requireAuth(auth, options?)`  | A signed-in user, with `roles` when given | Redirects to `redirectTo` (default `loginPath`), `enrollmentRedirectTo` (default `enrollmentPath`) for a recovery session, or `forbiddenRedirectTo` for a missing role, failing the load with a 403 when there is none |
+| `requireGuest(auth, options?)` | Someone signed out                        | Redirects to `redirectTo` (default `signedInPath`)                                                                                                                                                                     |
 
 The guards register a dependency on the session and on the URL, so they run again on every
 navigation and whenever the session changes (a sign-out in another tab, an expired session, a
@@ -174,6 +174,10 @@ treats it as signed out and redirects. Turn server rendering off for guarded rou
 (`export const ssr = false`). `roles` uses the same matching as
 the auth API, scoped roles such as `org:admin` included. A guard is a convenience for navigation, not
 access control: your server still checks every request.
+
+A missing role never falls back to `signedInPath`, which may need the same role and would loop.
+Without `forbiddenRedirectTo`, the 403 renders your `+error.svelte` page. The guards in every
+Seamless Auth binding follow the same rules; see [Guard behavior](../client/README.md#guard-behavior).
 
 Put `requireGuest` only on the screens that start a sign-in (`login`, `passkey-login`,
 `magic-link-sent`). A user can already have a session when `register-passkey`, `oauth/callback`, or

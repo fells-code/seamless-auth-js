@@ -4,7 +4,7 @@
  * See LICENSE file in the project root for full license information
  */
 
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { afterNavigate, goto } from '$app/navigation';
 import { resolve as resolveRoute } from '$app/paths';
 import { page } from '$app/state';
@@ -111,7 +111,11 @@ export interface RequireAuthOptions {
    * roles such as `org:admin` included). Any one of a list is enough.
    */
   roles?: string | string[];
-  /** Where to send a signed-in user without the role. Defaults to `signedInPath`. */
+  /**
+   * Where to send a signed-in user without the role. Left out, the guard fails
+   * the load with a 403, which renders the application's error page. It never
+   * falls back to `signedInPath`, which may need the same role.
+   */
   forbiddenRedirectTo?: string;
   /**
    * Where to send a recovery session, which can do nothing but enroll a new
@@ -131,6 +135,8 @@ export interface RequireAuthOptions {
  * It waits for the session to be read, so reloading a protected page does not
  * bounce a signed-in user, and runs again whenever the session changes. A
  * recovery session is sent to `enrollmentPath`, since it can do nothing else. A
+ * user without one of `roles` is sent to `forbiddenRedirectTo`, or refused with a
+ * 403 when there is none. A
  * server render that was not handed an `initialSession` cannot see the session
  * and treats the visitor as signed out, so set `export const ssr = false` on
  * protected routes, which suits a backend-for-frontend application anyway.
@@ -156,7 +162,10 @@ export function requireAuth(auth: SeamlessAuth, options: RequireAuthOptions = {}
     }
 
     if (options.roles !== undefined && !auth.hasScopedRole(options.roles)) {
-      redirect(307, resolve(options.forbiddenRedirectTo ?? auth.signedInPath));
+      if (options.forbiddenRedirectTo === undefined) {
+        error(403, 'Forbidden');
+      }
+      redirect(307, resolve(options.forbiddenRedirectTo));
     }
   };
 }
